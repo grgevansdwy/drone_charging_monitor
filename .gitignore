@@ -1,0 +1,4 @@
+logs/
+firmware/build/
+__pycache__/
+.pytest_cache/
