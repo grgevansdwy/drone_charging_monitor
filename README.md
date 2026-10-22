@@ -1,6 +1,33 @@
 # Drone Charging Station Monitor
 
-Simulates a 4-pad drone wireless charging station on an **ESP32-S3-DevKit**. Each pad runs a full charge-cycle state machine and streams live telemetry over TCP using the **socketcand ASCII protocol**, so a Python client can connect and read real-time data without any special CAN hardware.
+Firmware that simulates a 4-pad drone wireless charging station on an **ESP32-S3**. Each pad runs a full charge-cycle state machine (docking, constant-current, constant-voltage, full, fault, recovery) and streams live telemetry over TCP in the **socketcand ASCII protocol**. Any socketcand-compatible tool, such as `python-can` or `candump`, can read it without CAN hardware.
+
+**Status:** the firmware is complete and runnable. The Python client tooling is planned, not written (see [Roadmap](#roadmap)).
+
+**Stack:** C, ESP-IDF, FreeRTOS (tasks and queues), lwIP sockets, Wi-Fi.
+
+## Quick start
+
+```bash
+cd firmware
+# 1. Put your Wi-Fi name and password in sdkconfig.defaults (see below)
+# 2. Build, flash and watch the log
+idf.py set-target esp32s3
+idf.py build flash monitor
+```
+
+The monitor log prints the board's IP address once Wi-Fi connects. Then connect from any machine on the same network:
+
+```bash
+nc <board-ip> 29536
+< hi >
+< open can0 >
+< ok >
+< rawmode >
+< frame 10010002 23.424242 FF3C805002040101 >   # telemetry now streams
+```
+
+Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/get-started/) v5.x.
 
 ---
 
@@ -27,8 +54,8 @@ Simulates a 4-pad drone wireless charging station on an **ESP32-S3-DevKit**. Eac
 ### Build & Flash (ESP-IDF)
 
 ```bash
-# Activate ESP-IDF environment
-get_idf
+# Activate ESP-IDF environment (path depends on your install)
+. $HOME/esp/esp-idf/export.sh
 
 # Build
 idf.py build
@@ -39,11 +66,11 @@ idf.py flash
 # Open serial monitor
 idf.py monitor
 
-# List connected devices
-ls /dev/cu.*
+# List connected serial devices (macOS: /dev/cu.*, Linux: /dev/ttyUSB* or /dev/ttyACM*)
+ls /dev/cu.* /dev/tty{USB,ACM}* 2>/dev/null
 ```
 
-Wi-Fi credentials are set in `firmware/sdkconfig.defaults`:
+Wi-Fi credentials are set in `firmware/sdkconfig.defaults`. Do not commit real credentials. If you already built once, delete `firmware/sdkconfig` so the new defaults are picked up.
 
 ```
 CONFIG_EXAMPLE_WIFI_SSID="your_ssid"
@@ -176,18 +203,18 @@ Fault injection via send:
 
 ---
 
-## Python (In Progress)
+## Roadmap
 
-The Python side is still under development. Planned modules:
+The Python side has not been started. Planned:
 
-| File              | Description                                              |
-| ----------------- | -------------------------------------------------------- |
-| `client.py`       | TCP client — connects to the ESP32 socketcand server     |
-| `decoder.py`      | Parses socketcand ASCII frames into structured telemetry |
-| `dashboard.py`    | Live display of pad states and telemetry                 |
-| `logger.py`       | Records telemetry to file                                |
-| `inject_fault.py` | CLI tool to send fault injection commands                |
-| `test_suite.py`   | Automated tests against the simulator                    |
+| Module | Description |
+|---|---|
+| `client.py` | TCP client that connects to the socketcand server |
+| `decoder.py` | Parse socketcand ASCII frames into structured telemetry |
+| `dashboard.py` | Live display of pad states |
+| `logger.py` | Record telemetry to file |
+| `inject_fault.py` | CLI to send fault-injection commands |
+| `test_suite.py` | Automated tests against the simulator |
 
 ---
 

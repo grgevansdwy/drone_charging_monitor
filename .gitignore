@@ -2,3 +2,7 @@ logs/
 firmware/build/
 __pycache__/
 .pytest_cache/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+.DS_Store
